@@ -2,7 +2,7 @@
 
 class NotificationPreference < ApplicationRecord
   CHANNELS = %w[in_app push email].freeze
-  TYPES = %w[all social commerce payment system].freeze
+  TYPES = %w[all social commerce payment security system].freeze
 
   validates :user_id, presence: true
   validates :channel, presence: true, inclusion: { in: CHANNELS }

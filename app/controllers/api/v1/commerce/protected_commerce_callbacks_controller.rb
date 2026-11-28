@@ -134,7 +134,7 @@ class Api::V1::Commerce::ProtectedCommerceCallbacksController < Api::V1::Commerc
     user_id = data[:user_id]
     return head :ok if user_id.blank?
 
-    NotificationDispatcher.notify(
+    delivered = NotificationDispatcher.notify(
       user_id: user_id,
       source: (data[:source] || 'tweenpay').to_sym,
       notification_type: data[:notification_type] || 'system',
@@ -144,7 +144,11 @@ class Api::V1::Commerce::ProtectedCommerceCallbacksController < Api::V1::Commerc
       metadata: (data[:metadata] || {}).deep_symbolize_keys
     )
 
-    Rails.logger.info "[ProtectedCommerceCallback] Notification dispatched to #{user_id}"
+    if delivered
+      Rails.logger.info "[ProtectedCommerceCallback] Notification dispatched to #{user_id}"
+    else
+      Rails.logger.warn "[ProtectedCommerceCallback] Notification dispatch incomplete for #{user_id}"
+    end
   rescue StandardError => e
     Rails.logger.error "[ProtectedCommerceCallback] Notification dispatch failed: #{e.message}"
   end

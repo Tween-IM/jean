@@ -11,6 +11,7 @@ class Notification < ApplicationRecord
     follow: "follow",
     mention: "mention",
     payment: "payment",
+    security: "security",
     system: "system"
   }, prefix: true
 

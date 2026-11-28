@@ -30,6 +30,10 @@ class NotificationDispatcher
     system:   %i[in_app]
   }.freeze
 
+  # Security codes are time-sensitive and only meaningful in the app/push.
+  # Never mirror them into email.
+  NO_EMAIL_TYPES = %w[security].freeze
+
   def self.notify(**)
     new(**).dispatch
   end
@@ -50,17 +54,35 @@ class NotificationDispatcher
   end
 
   def dispatch
-    return if @user_id.blank?
+    return false if @user_id.blank?
 
     channels = enabled_channels
-    create_in_app_notification if channels.include?(:in_app)
-    send_push if channels.include?(:push)
-    send_email if channels.include?(:email)
+    channels -= [:email] if NO_EMAIL_TYPES.include?(@notification_type)
+
+    # Run each channel independently: a bad in-app payload must never stop the
+    # push (and vice versa).
+    channels.map { |channel| deliver(channel) }.all?
   rescue StandardError => e
     Rails.logger.error "[NotificationDispatcher] Failed for #{@user_id}: #{e.message}"
+    false
   end
 
   private
+
+  def deliver(channel)
+    case channel
+    when :in_app
+      create_in_app_notification
+    when :push
+      send_push
+    when :email
+      send_email
+    end
+    true
+  rescue StandardError => e
+    Rails.logger.error "[NotificationDispatcher] #{channel} failed for #{@user_id}: #{e.class}: #{e.message}"
+    false
+  end
 
   # Determine which channels are enabled, checking user preferences.
   def enabled_channels
@@ -89,12 +111,20 @@ class NotificationDispatcher
   # --- Channel: Push (FCM) ---
 
   def send_push
+    metadata = @metadata.respond_to?(:symbolize_keys) ? @metadata.symbolize_keys : {}
+    data = metadata
+      .slice(:order_id, :conversation_id, :kind, :card_id, :last_four)
+      .transform_values(&:to_s)
+      .stringify_keys
+    data["source"] = @source.to_s
+    data["notification_type"] = @notification_type.to_s
+
     PushNotificationService.send_push(
       user_id: @user_id,
       title: @title,
       body: @body,
       deep_link: @deep_link,
-      data: @metadata.slice(:order_id, :conversation_id, :source)
+      data: data
     )
   end
 
