@@ -13,7 +13,7 @@ class SocialStory < ApplicationRecord
   validates :media_url, presence: true, unless: -> { source_media.attached? || media_type == "text" }
   validates :caption, presence: true, if: -> { media_type == "text" }
   validates :story_id, uniqueness: true
-  validates :media_type, inclusion: { in: %w[image video text] }
+  validates :media_type, inclusion: { in: %w[image video text voice] }
   validates :status, inclusion: { in: %w[active deleted] }
   validates :duration_seconds, numericality: { less_than_or_equal_to: 60 }, allow_nil: true
 

@@ -32,6 +32,7 @@ class User < ApplicationRecord
 
   # MFA methods
   has_many :mfa_methods
+  has_one :incognito_alias, dependent: :destroy
 
   # Notification preferences
   has_many :notification_preferences, dependent: :destroy
@@ -41,6 +42,13 @@ class User < ApplicationRecord
   validates :mas_user_id, uniqueness: true, allow_nil: true
   validates :matrix_username, presence: true, format: { with: /.+:.+\..+/, message: "must be in format username:homeserver" }
   validates :matrix_homeserver, presence: true
+
+  # Contact discovery. A verified number is stored in E.164 so the Add Contact
+  # endpoint can match without trusting client input.
+  validates :phone_e164,
+            uniqueness: true,
+            allow_nil: true,
+            format: { with: /\A\+[1-9]\d{7,14}\z/, message: "must be E.164" }
 
   # TMCP Protocol: Generate wallet_id if not present
   after_create :generate_wallet_id

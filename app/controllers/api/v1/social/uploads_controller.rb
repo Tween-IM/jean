@@ -9,6 +9,11 @@ class Api::V1::Social::UploadsController < Api::V1::Social::BaseController
     image/png
     image/heic
     image/webp
+    audio/mpeg
+    audio/mp4
+    audio/aac
+    audio/wav
+    audio/x-m4a
   ].freeze
 
   # Hard limits — anything larger is rejected at the presign step so the
@@ -16,6 +21,7 @@ class Api::V1::Social::UploadsController < Api::V1::Social::BaseController
   # client-side guards in tween-app/lib/social/core/upload_queue.dart.
   MAX_IMAGE_BYTES = 20 * 1024 * 1024
   MAX_VIDEO_BYTES = 100 * 1024 * 1024
+  MAX_AUDIO_BYTES = 20 * 1024 * 1024
 
   def create
     require_scope("social:write")
@@ -33,7 +39,13 @@ class Api::V1::Social::UploadsController < Api::V1::Social::BaseController
       }, status: :unsupported_media_type
     end
 
-    max = content_type.to_s.start_with?("video/") ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES
+    max = if content_type.to_s.start_with?("video/")
+      MAX_VIDEO_BYTES
+    elsif content_type.to_s.start_with?("audio/")
+      MAX_AUDIO_BYTES
+    else
+      MAX_IMAGE_BYTES
+    end
     if byte_size.to_i <= 0
       return render json: { error: "invalid_byte_size", message: "byte_size must be positive" }, status: :unprocessable_entity
     end

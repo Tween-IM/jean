@@ -104,7 +104,7 @@ class Api::V1::Social::StoriesController < Api::V1::Social::BaseController
     SocialParams.permit(
       params,
       wrapper: :story,
-      keys: %i[media_url media_type caption signed_blob_id background_color duration_seconds]
+      keys: %i[media_url media_type caption signed_blob_id background_color duration_seconds metadata]
     )
   end
 
@@ -170,6 +170,7 @@ class Api::V1::Social::StoriesController < Api::V1::Social::BaseController
       caption: story.caption,
       background_color: story.background_color,
       duration: story.duration_seconds,
+      metadata: story.metadata,
       viewed: viewed_set.include?(story.id),
       created_at: story.created_at,
       expires_at: story.expires_at

@@ -3,7 +3,7 @@
 require "base64"
 
 class Api::V1::Social::FeedController < Api::V1::Social::BaseController
-  FEED_TYPES = %w[for_you following creator saved reels].freeze
+  FEED_TYPES = %w[for_you following creator saved reels media].freeze
   RANKED_FEED_SIZE = 500
 
   def show
@@ -22,6 +22,8 @@ class Api::V1::Social::FeedController < Api::V1::Social::BaseController
       saved_feed(cursor, limit)
     when "reels"
       reels_feed(cursor, limit)
+    when "media"
+      media_feed(cursor, limit)
     else
       for_you_feed(cursor, limit)
     end
@@ -67,6 +69,11 @@ class Api::V1::Social::FeedController < Api::V1::Social::BaseController
     return [ [], nil ] if saved_post_ids.empty?
 
     query = ::SocialPost.feedable.where(id: saved_post_ids)
+    apply_cursor(query, cursor, limit)
+  end
+
+  def media_feed(cursor, limit)
+    query = ::SocialPost.feedable.where(content_type: %w[video photo])
     apply_cursor(query, cursor, limit)
   end
 

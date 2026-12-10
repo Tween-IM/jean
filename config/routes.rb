@@ -67,6 +67,16 @@ Rails.application.routes.draw do
         post "client/check-updates", to: "client#check_updates"
         post "client/bridge", to: "client_bridge#handle_method"
 
+        namespace :discover do
+          resource :feed, only: [ :show ], controller: :feed
+          get "media_stream", to: "media_stream#show"
+          resources :posts, only: [ :create ], controller: :posts
+          get "profiles/:handle", to: "profiles#show"
+          resources :stories, only: [ :index, :create ], controller: :stories do
+            post :reply, on: :member
+          end
+        end
+
         namespace :social do
           resources :uploads, only: [ :create ]
           resources :bookmarks, only: [ :index ]
@@ -117,6 +127,20 @@ Rails.application.routes.draw do
 
         # Phone contact sync
         post "contacts/sync", to: "social/contacts#sync"
+        # Zero-leak contact discovery used by the Add Contact screen
+        post "contacts/lookup", to: "contacts#lookup"
+
+        # WhatsApp bridge pairing
+        post "bridges/whatsapp/pair", to: "bridges#pair_whatsapp"
+        get "bridges/whatsapp/status", to: "bridges#whatsapp_status"
+
+        # Public incognito aliases
+        get "incognito_aliases/check", to: "incognito_aliases#check"
+        post "incognito_aliases", to: "incognito_aliases#create"
+
+        # Privacy discovery flags
+        get "privacy_settings", to: "privacy_settings#show"
+        patch "privacy_settings", to: "privacy_settings#update"
 
         # Social chat endpoints (bot-relayed messaging)
         resources :chats, only: [ :index, :show, :create, :destroy ], controller: "social/chats" do

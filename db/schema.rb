@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -737,6 +737,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_170000) do
     t.index ["to_user_id"], name: "index_contact_shares_on_to_user_id"
   end
 
+  create_table "incognito_aliases", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "display_name"
+    t.string "handle", null: false
+    t.string "matrix_user_id", null: false
+    t.string "status", default: "active", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["handle"], name: "index_incognito_aliases_on_handle", unique: true
+    t.index ["matrix_user_id"], name: "index_incognito_aliases_on_matrix_user_id", unique: true
+    t.index ["user_id"], name: "index_incognito_aliases_on_user_id", unique: true
+  end
+
   create_table "mfa_methods", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "device_id"
@@ -999,6 +1012,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_170000) do
     t.string "hls_master_url"
     t.integer "like_count", default: 0, null: false
     t.string "media_upload_id", null: false
+    t.jsonb "metadata", default: {}, null: false
     t.string "moderation_status", default: "pending", null: false
     t.string "playback_url"
     t.string "post_id", null: false
@@ -1055,6 +1069,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_170000) do
     t.datetime "expires_at", null: false
     t.string "media_type", default: "image", null: false
     t.string "media_url"
+    t.jsonb "metadata", default: {}, null: false
     t.string "status", default: "active", null: false
     t.string "story_id", null: false
     t.datetime "updated_at", null: false
@@ -1111,16 +1126,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_170000) do
     t.boolean "admin_mfa_enabled", default: false, null: false
     t.string "admin_mfa_secret"
     t.datetime "created_at", null: false
+    t.boolean "discoverable_by_phone", default: false, null: false
+    t.boolean "discoverable_by_username", default: true, null: false
     t.string "mas_user_id"
     t.string "matrix_homeserver"
     t.string "matrix_user_id"
     t.string "matrix_username"
+    t.string "phone_e164"
     t.string "platform_role", default: "none", null: false
     t.integer "status"
     t.datetime "updated_at", null: false
     t.string "wallet_id"
     t.index ["mas_user_id"], name: "index_users_on_mas_user_id", unique: true
     t.index ["matrix_user_id"], name: "index_users_on_matrix_user_id"
+    t.index ["phone_e164"], name: "index_users_on_phone_e164", unique: true, where: "phone_e164 IS NOT NULL"
   end
 
   create_table "webhook_deliveries", force: :cascade do |t|
@@ -1174,6 +1193,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_170000) do
   add_foreign_key "commerce_skus", "commerce_products"
   add_foreign_key "commerce_storefronts", "commerce_merchants"
   add_foreign_key "commerce_warehouses", "commerce_merchants"
+  add_foreign_key "incognito_aliases", "users"
   add_foreign_key "mfa_methods", "users"
   add_foreign_key "miniapp_installations", "mini_apps"
   add_foreign_key "miniapp_installations", "users"

@@ -24,7 +24,7 @@ class SocialPost < ApplicationRecord
   validates :visibility, inclusion: { in: %w[public followers unlisted private] }
   validates :status, inclusion: { in: %w[draft processing published deleted unavailable] }
   validates :moderation_status, inclusion: { in: %w[pending approved rejected limited] }
-  validates :content_type, inclusion: { in: %w[photo video text] }
+  validates :content_type, inclusion: { in: %w[photo video text voice] }
 
   scope :feedable, -> { where(status: "published", moderation_status: %w[approved limited]).where(visibility: %w[public unlisted]) }
   scope :latest, -> { order(published_at: :desc, created_at: :desc) }

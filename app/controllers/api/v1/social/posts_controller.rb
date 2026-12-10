@@ -66,7 +66,7 @@ class Api::V1::Social::PostsController < Api::V1::Social::BaseController
     SocialParams.permit(
       params,
       wrapper: :post,
-      keys: %i[media_upload_id signed_blob_id caption playback_url thumbnail_url duration_seconds width height visibility status content_type],
+      keys: %i[media_upload_id signed_blob_id caption playback_url thumbnail_url duration_seconds width height visibility status content_type metadata],
       array_keys: %i[variants commerce_refs]
     )
   end
@@ -114,6 +114,8 @@ class Api::V1::Social::PostsController < Api::V1::Social::BaseController
 
     if post.content_type == "photo"
       publish_photo_post(post)
+    elsif post.content_type == "voice"
+      publish_voice_post(post)
     else
       # Publish the video immediately with the source blob as a temporary
       # playback_url. The feedable scope requires status="published", so a
@@ -134,6 +136,19 @@ class Api::V1::Social::PostsController < Api::V1::Social::BaseController
 
     post.update!(
       thumbnail_url: thumbnail_url,
+      status: "published",
+      moderation_status: "approved",
+      published_at: post.published_at || Time.current
+    )
+    emit_post_published(post)
+  end
+
+  def publish_voice_post(post)
+    return unless post.source_media.attached?
+
+    ActiveStorage::Current.url_options = { host: request.base_url }
+    post.update!(
+      playback_url: post.source_media.url,
       status: "published",
       moderation_status: "approved",
       published_at: post.published_at || Time.current
